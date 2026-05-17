@@ -6,6 +6,7 @@ function SignupPage() {
 
   const [formData, setFormData] = useState({
     nom: "",
+    prenom: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -29,9 +30,9 @@ function SignupPage() {
     setLoading(true);
 
     try {
-      const { nom, email, password, confirmPassword } = formData;
+      const { nom, prenom, email, password, confirmPassword } = formData;
 
-      if (!nom || !email || !password || !confirmPassword) {
+      if (!nom || !prenom || !email || !password || !confirmPassword) {
         throw new Error("Veuillez remplir tous les champs.");
       }
 
@@ -49,8 +50,9 @@ function SignupPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          nom,
-          email,
+          nom: nom.trim(),
+          prenom: prenom.trim(),
+          email: email.trim(),
           password,
         }),
       });
@@ -65,6 +67,7 @@ function SignupPage() {
 
       setFormData({
         nom: "",
+        prenom: "",
         email: "",
         password: "",
         confirmPassword: "",
@@ -94,6 +97,17 @@ function SignupPage() {
               name="nom"
               placeholder="Votre nom"
               value={formData.nom}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Prénom</label>
+            <input
+              type="text"
+              name="prenom"
+              placeholder="Votre prénom"
+              value={formData.prenom}
               onChange={handleChange}
             />
           </div>
