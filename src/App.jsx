@@ -6,6 +6,7 @@ import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ClientDashboard from "./pages/clientdash";
 import AdministrateurDashboard from "./pages/administrateurdash";
 import PrestataireDashboard from "./pages/prestatairedash";
+import ChatbotPage from "./pages/ChatbotPage";
 
 function ProtectedRoute({ children, role }) {
   const user = JSON.parse(localStorage.getItem("user"));
@@ -53,6 +54,14 @@ function App() {
         element={
           <ProtectedRoute role="administrateur">
             <AdministrateurDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/chatbot"
+        element={
+          <ProtectedRoute role="client">
+            <ChatbotPage />
           </ProtectedRoute>
         }
       />
