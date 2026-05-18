@@ -640,10 +640,41 @@ function PrestataireDashboard() {
         {activeSection === "dashboard" && (
           <>
             <section className="stats-grid">
-              <div className="stat-card"><span>🛠</span><h3>Services</h3><p>{services.length}</p></div>
-              <div className="stat-card"><span>📅</span><h3>RDV actifs</h3><p>{rdvActifs.length}</p></div>
-              <div className="stat-card"><span>🕘</span><h3>Historique</h3><p>{rdvHistorique.length}</p></div>
-              <div className="stat-card"><span>✅</span><h3>Taux acceptation</h3><p>{tauxAcceptation}%</p></div>
+              <div
+                className="stat-card clickable-card"
+                onClick={() => setActiveSection("services")}
+              >
+                <span>🛠</span>
+                <h3>Services</h3>
+                <p>{services.length}</p>
+              </div>
+
+              <div
+                className="stat-card clickable-card"
+                onClick={() => setActiveSection("rendezvous")}
+              >
+                <span>📅</span>
+                <h3>RDV actifs</h3>
+                <p>{rdvActifs.length}</p>
+              </div>
+
+              <div
+                className="stat-card clickable-card"
+                onClick={() => setActiveSection("historique")}
+              >
+                <span>🕘</span>
+                <h3>Historique</h3>
+                <p>{rdvHistorique.length}</p>
+              </div>
+
+              <div
+                className="stat-card clickable-card"
+                onClick={() => setActiveSection("calendrier")}
+              >
+                <span>✅</span>
+                <h3>Taux acceptation</h3>
+                <p>{tauxAcceptation}%</p>
+              </div>
             </section>
 
             <section className="dashboard-grid">
@@ -687,44 +718,54 @@ function PrestataireDashboard() {
 
               <form onSubmit={editingServiceId ? handleUpdateService : handleAddService}>
                 <div className="form-grid">
-                  <input
-                    name="titre"
-                    placeholder="Titre du service"
-                    value={formData.titre}
-                    onChange={handleServiceChange}
-                  />
+                  <div className="input-group">
+                    <label>Titre du service</label>
+                    <input
+                      name="titre"
+                      value={formData.titre}
+                      onChange={handleServiceChange}
+                    />
+                  </div>
 
-                  <input
-                    name="categorie"
-                    placeholder="Catégorie"
-                    value={formData.categorie}
-                    onChange={handleServiceChange}
-                  />
+                  <div className="input-group">
+                    <label>Catégorie</label>
+                    <input
+                      name="categorie"
+                      value={formData.categorie}
+                      onChange={handleServiceChange}
+                    />
+                  </div>
 
-                  <input
-                    name="prix_min"
-                    type="number"
-                    placeholder="Prix minimum"
-                    value={formData.prix_min}
-                    onChange={handleServiceChange}
-                  />
+                  <div className="input-group">
+                    <label>Prix minimum</label>
+                    <input
+                      name="prix_min"
+                      type="number"
+                      value={formData.prix_min}
+                      onChange={handleServiceChange}
+                    />
+                  </div>
 
-                  <input
-                    name="prix_max"
-                    type="number"
-                    placeholder="Prix maximum"
-                    value={formData.prix_max}
-                    onChange={handleServiceChange}
-                  />
+                  <div className="input-group">
+                    <label>Prix maximum</label>
+                    <input
+                      name="prix_max"
+                      type="number"
+                      value={formData.prix_max}
+                      onChange={handleServiceChange}
+                    />
+                  </div>
                 </div>
 
-                <textarea
-                  name="description"
-                  placeholder="Description détaillée du service..."
-                  value={formData.description}
-                  onChange={handleServiceChange}
-                  rows="5"
-                />
+                <div className="input-group">
+                  <label>Description</label>
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleServiceChange}
+                    rows="5"
+                  />
+                </div>
 
                 <button type="submit" className="submit-btn">
                   {editingServiceId ? "Enregistrer les modifications" : "Ajouter le service"}

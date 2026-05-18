@@ -719,10 +719,29 @@ function ClientDashboard() {
         {activeSection === "dashboard" && (
           <>
             <section className="stats-grid">
-              <div className="stat-card"><span>🚘</span><h3>Véhicules</h3><p>{vehicules.length}</p></div>
-              <div className="stat-card"><span>📅</span><h3>Rendez-vous actifs</h3><p>{upcomingRdv.length}</p></div>
-              <div className="stat-card"><span>🤖</span><h3>Diagnostics</h3><p>{chatbotResult ? 1 : 0}</p></div>
-              <div className="stat-card"><span>⚠️</span><h3>Réclamations</h3><p>{reclamations.length}</p></div>
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("vehicules")}> 
+                <span>🚘</span>
+                <h3>Véhicules</h3>
+                <p>{vehicules.length}</p>
+              </div>
+
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("rendezvous")}> 
+                <span>📅</span>
+                <h3>Rendez-vous actifs</h3>
+                <p>{upcomingRdv.length}</p>
+              </div>
+
+              <div className="stat-card clickable-card" onClick={() => navigate("/chatbot")}> 
+                <span>🤖</span>
+                <h3>Assistant IA</h3>
+                <p>Ouvrir</p>
+              </div>
+
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("reclamations")}> 
+                <span>⚠️</span>
+                <h3>Réclamations</h3>
+                <p>{reclamations.length}</p>
+              </div>
             </section>
 
             <section className="technical-grid">
@@ -794,49 +813,28 @@ function ClientDashboard() {
                 <div className="form-grid">
                   <div className="input-group">
                     <label>Marque</label>
-                    <input
-                      name="marque"
-                      value={formData.marque}
-                      onChange={handleChange}
-                    />
+                    <input name="marque" value={formData.marque} onChange={handleChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Modèle</label>
-                    <input
-                      name="modele"
-                      value={formData.modele}
-                      onChange={handleChange}
-                    />
+                    <input name="modele" value={formData.modele} onChange={handleChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Année</label>
-                    <input
-                      type="number"
-                      name="annee"
-                      value={formData.annee}
-                      onChange={handleChange}
-                    />
+                    <input type="number" name="annee" value={formData.annee} onChange={handleChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Immatriculation</label>
-                    <input
-                      name="immatriculation"
-                      value={formData.immatriculation}
-                      onChange={handleChange}
-                    />
+                    <input name="immatriculation" value={formData.immatriculation} onChange={handleChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Carburant</label>
-                    <select
-                      name="carburant"
-                      value={formData.carburant}
-                      onChange={handleChange}
-                    >
-                      <option value="">Sélectionner un carburant</option>
+                    <select name="carburant" value={formData.carburant} onChange={handleChange}>
+                      <option value="">Sélectionner</option>
                       <option value="Essence">Essence</option>
                       <option value="Diesel">Diesel</option>
                       <option value="Hybride">Hybride</option>
