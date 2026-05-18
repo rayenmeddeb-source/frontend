@@ -10,6 +10,7 @@ function AdministrateurDashboard() {
   const [rules, setRules] = useState([]);
   const [reclamations, setReclamations] = useState([]);
   const [clients, setClients] = useState([]);
+  const [pendingClients, setPendingClients] = useState([]);
   const [prestataires, setPrestataires] = useState([]);
   const [rendezVous, setRendezVous] = useState([]);
 
@@ -17,6 +18,7 @@ function AdministrateurDashboard() {
   const [loadingRules, setLoadingRules] = useState(false);
   const [loadingReclamations, setLoadingReclamations] = useState(false);
   const [loadingClients, setLoadingClients] = useState(false);
+  const [loadingPendingClients, setLoadingPendingClients] = useState(false);
   const [loadingPrestataires, setLoadingPrestataires] = useState(false);
   const [loadingRdv, setLoadingRdv] = useState(false);
 
@@ -43,7 +45,13 @@ function AdministrateurDashboard() {
     actif: true,
   });
 
-  const [clientForm, setClientForm] = useState({ nom: "", email: "", password: "" });
+  const [clientForm, setClientForm] = useState({
+    nom: "",
+    prenom: "",
+    email: "",
+    password: "",
+  });
+
   const [prestataireForm, setPrestataireForm] = useState({
     nom: "",
     email: "",
@@ -121,6 +129,24 @@ function AdministrateurDashboard() {
     }
   };
 
+  const fetchPendingClients = async () => {
+    try {
+      setLoadingPendingClients(true);
+      const response = await apiFetch("http://localhost:3000/admins/clients/pending");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur lors du chargement des demandes.");
+      }
+
+      setPendingClients(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "Erreur lors du chargement des demandes.");
+    } finally {
+      setLoadingPendingClients(false);
+    }
+  };
+
   const fetchPrestataires = async () => {
     try {
       setLoadingPrestataires(true);
@@ -158,6 +184,7 @@ function AdministrateurDashboard() {
     fetchRules();
     fetchReclamations();
     fetchClients();
+    fetchPendingClients();
     fetchPrestataires();
     fetchRendezVous();
   }, []);
@@ -295,8 +322,9 @@ function AdministrateurDashboard() {
       }
 
       setSuccess("Client ajouté avec succès.");
-      setClientForm({ nom: "", email: "", password: "" });
+      setClientForm({ nom: "", prenom: "", email: "", password: "" });
       fetchClients();
+      fetchPendingClients();
     } catch (err) {
       setError(err.message || "Erreur lors de l'ajout du client.");
     }
@@ -312,8 +340,53 @@ function AdministrateurDashboard() {
       if (!response.ok) throw new Error(data.message || "Erreur lors de la suppression du client.");
       setSuccess("Client supprimé avec succès.");
       fetchClients();
+      fetchPendingClients();
     } catch (err) {
       setError(err.message || "Erreur lors de la suppression du client.");
+    }
+  };
+
+  const handleAcceptClient = async (id) => {
+    resetMessages();
+
+    try {
+      const response = await apiFetch(`http://localhost:3000/admins/clients/${id}/accept`, {
+        method: "POST",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur lors de l'acceptation du client.");
+      }
+
+      setSuccess("Compte accepté avec succès.");
+      fetchClients();
+      fetchPendingClients();
+    } catch (err) {
+      setError(err.message || "Erreur lors de l'acceptation.");
+    }
+  };
+
+  const handleRefuseClient = async (id) => {
+    resetMessages();
+
+    try {
+      const response = await apiFetch(`http://localhost:3000/admins/clients/${id}/refuse`, {
+        method: "POST",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur lors du refus du client.");
+      }
+
+      setSuccess("Compte refusé.");
+      fetchClients();
+      fetchPendingClients();
+    } catch (err) {
+      setError(err.message || "Erreur lors du refus.");
     }
   };
 
@@ -381,7 +454,7 @@ function AdministrateurDashboard() {
   };
 
   const filteredClients = clients.filter((client) =>
-    normalize(`${client.nom || ""} ${client.email || ""}`).includes(normalize(searchClient))
+    normalize(`${client.nom || ""} ${client.prenom || ""} ${client.email || ""}`).includes(normalize(searchClient))
   );
 
   const filteredPrestataires = prestataires.filter((prestataire) =>
@@ -466,6 +539,7 @@ function AdministrateurDashboard() {
       activeRules: rules.filter((r) => r.actif).length,
       totalReclamations: reclamations.length,
       totalClients: clients.length,
+      pendingClients: pendingClients.length,
       totalPrestataires: prestataires.length,
       totalRendezVous: rendezVous.length,
       activeRendezVous: rdvActifs.length,
@@ -475,11 +549,11 @@ function AdministrateurDashboard() {
       refusedRendezVous: refusedCount,
       acceptanceRate,
     };
-  }, [rules, reclamations, clients, prestataires, rendezVous, rdvActifs.length, rdvHistorique.length]);
+  }, [rules, reclamations, clients, pendingClients, prestataires, rendezVous, rdvActifs.length, rdvHistorique.length]);
 
   const getStatusClass = (statut) => {
     const normalized = normalize(statut);
-    if (normalized === "en attente") return "status-pending";
+    if (normalized === "en attente" || normalized === "en_attente") return "status-pending";
     if (normalized === "en cours") return "status-progress";
     if (["resolue", "termine", "accepte", "confirme"].includes(normalized)) return "status-done";
     if (["rejetee", "refuse", "annule"].includes(normalized)) return "status-refused";
@@ -561,7 +635,7 @@ function AdministrateurDashboard() {
             <h1>Back Office Administrateur</h1>
             <p>Bienvenue {user?.nom || "Administrateur"}, gérez les comptes, rendez-vous, réclamations et règles du chatbot.</p>
           </div>
-          <button className="admin-header-action" onClick={() => setActiveSection("rendezvous")}>Voir les RDV</button>
+          <button className="admin-header-action" onClick={() => setActiveSection("clients")}>Voir les demandes</button>
         </header>
 
         {(error || success) && (
@@ -575,10 +649,10 @@ function AdministrateurDashboard() {
           <>
             <section className="admin-stats-grid">
               <div className="admin-stat-card"><span>👥</span><h3>Clients</h3><p>{dashboardStats.totalClients}</p></div>
+              <div className="admin-stat-card"><span>🕒</span><h3>Demandes</h3><p>{loadingPendingClients ? "..." : dashboardStats.pendingClients}</p></div>
               <div className="admin-stat-card"><span>🔧</span><h3>Prestataires</h3><p>{dashboardStats.totalPrestataires}</p></div>
               <div className="admin-stat-card"><span>📅</span><h3>Rendez-vous</h3><p>{loadingRdv ? "..." : dashboardStats.totalRendezVous}</p></div>
               <div className="admin-stat-card"><span>⚠️</span><h3>Réclamations</h3><p>{dashboardStats.totalReclamations}</p></div>
-              <div className="admin-stat-card"><span>🤖</span><h3>Règles actives</h3><p>{dashboardStats.activeRules}</p></div>
               <div className="admin-stat-card"><span>✅</span><h3>Taux acceptation</h3><p>{loadingRdv ? "..." : `${dashboardStats.acceptanceRate}%`}</p></div>
             </section>
 
@@ -589,7 +663,7 @@ function AdministrateurDashboard() {
                   <div className="mini-metric"><span>RDV actifs</span><strong>{dashboardStats.activeRendezVous}</strong></div>
                   <div className="mini-metric"><span>Historique RDV</span><strong>{dashboardStats.historyRendezVous}</strong></div>
                   <div className="mini-metric"><span>RDV en attente</span><strong>{dashboardStats.pendingRendezVous}</strong></div>
-                  <div className="mini-metric"><span>RDV refusés/annulés</span><strong>{dashboardStats.refusedRendezVous}</strong></div>
+                  <div className="mini-metric"><span>Comptes en attente</span><strong>{dashboardStats.pendingClients}</strong></div>
                 </div>
               </div>
 
@@ -622,10 +696,44 @@ function AdministrateurDashboard() {
         {activeSection === "clients" && (
           <section className="admin-grid two-cols">
             <div className="admin-card">
+              <h2>Demandes d'inscription en attente</h2>
+
+              {loadingPendingClients ? (
+                <p>Chargement...</p>
+              ) : pendingClients.length === 0 ? (
+                <p className="empty-text">Aucune demande en attente.</p>
+              ) : (
+                <div className="admin-list">
+                  {pendingClients.map((client) => (
+                    <div className="admin-card-item" key={client.id}>
+                      <div className="item-topline">
+                        <h3>{client.nom} {client.prenom || ""}</h3>
+                        <span className="status-badge status-pending">EN_ATTENTE</span>
+                      </div>
+
+                      <p><strong>ID :</strong> {client.id}</p>
+                      <p><strong>Email :</strong> {client.email}</p>
+
+                      <div className="action-row">
+                        <button className="success-btn" onClick={() => handleAcceptClient(client.id)}>
+                          Accepter
+                        </button>
+                        <button className="delete-btn" onClick={() => handleRefuseClient(client.id)}>
+                          Refuser
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="admin-card">
               <h2>Ajouter un client</h2>
               <form onSubmit={handleAddClient}>
                 <div className="admin-form-grid">
                   <input type="text" name="nom" value={clientForm.nom} onChange={handleClientChange} placeholder="Nom du client" required />
+                  <input type="text" name="prenom" value={clientForm.prenom} onChange={handleClientChange} placeholder="Prénom du client" required />
                   <input type="email" name="email" value={clientForm.email} onChange={handleClientChange} placeholder="client@email.com" required />
                 </div>
                 <input type="password" name="password" value={clientForm.password} onChange={handleClientChange} placeholder="Mot de passe" required />
@@ -640,10 +748,14 @@ function AdministrateurDashboard() {
                 <div className="admin-list">
                   {filteredClients.map((client) => (
                     <div className="admin-card-item" key={client.id}>
-                      <h3>{client.nom}</h3>
+                      <div className="item-topline">
+                        <h3>{client.nom} {client.prenom || ""}</h3>
+                        <span className={`status-badge ${getStatusClass(client.status)}`}>
+                          {client.status || "Client"}
+                        </span>
+                      </div>
                       <p><strong>ID :</strong> {client.id}</p>
                       <p><strong>Email :</strong> {client.email}</p>
-                      <span className="status-badge status-progress">Client</span>
                       <button className="delete-btn" onClick={() => handleDeleteClient(client.id)}>Supprimer</button>
                     </div>
                   ))}

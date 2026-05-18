@@ -9,8 +9,8 @@ function ClientDashboard() {
 
   const [vehicules, setVehicules] = useState([]);
   const [prestataires, setPrestataires] = useState([]);
-  const [rendezVous, setRendezVous] = useState([]); // RDV du client connecté
-  const [allRendezVous, setAllRendezVous] = useState([]); // Tous les RDV pour calculer la disponibilité des prestataires
+  const [rendezVous, setRendezVous] = useState([]);
+  const [allRendezVous, setAllRendezVous] = useState([]);
   const [reclamations, setReclamations] = useState([]);
 
   const [loadingVehicules, setLoadingVehicules] = useState(false);
@@ -49,12 +49,6 @@ function ClientDashboard() {
   const [chatbotPrompt, setChatbotPrompt] = useState("");
   const [chatbotResult, setChatbotResult] = useState(null);
   const [loadingChatbot, setLoadingChatbot] = useState(false);
-
-  const getMinDateTime = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
-  };
 
   const fetchVehicules = async () => {
     if (!user?.id) return;
@@ -119,7 +113,7 @@ function ClientDashboard() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Erreur lors du chargement des disponibilités.");
+        throw new Error(data.message || "Erreur disponibilité.");
       }
 
       setAllRendezVous(Array.isArray(data) ? data : []);
@@ -164,8 +158,8 @@ function ClientDashboard() {
     20,
     100 -
       (reclamations.length * 10 +
-        (chatbotResult?.gravite === "élevée" ? 30 : 0) +
-        (chatbotResult?.gravite === "moyenne" ? 15 : 0))
+        (String(chatbotResult?.gravite || "").toLowerCase().includes("élevée") ? 30 : 0) +
+        (String(chatbotResult?.gravite || "").toLowerCase().includes("moyenne") ? 15 : 0))
   );
 
   const sortedRdv = [...rendezVous].sort(
@@ -181,7 +175,9 @@ function ClientDashboard() {
       new Date(rdv.date_rdv) >= new Date()
   );
 
-  const specialites = [...new Set(prestataires.map((p) => p.specialite).filter(Boolean))];
+  const specialites = [
+    ...new Set(prestataires.map((p) => p.specialite).filter(Boolean)),
+  ];
 
   const filteredPrestataires = prestataires.filter(
     (p) => !rdvForm.specialite || p.specialite === rdvForm.specialite
@@ -201,10 +197,13 @@ function ClientDashboard() {
     const count = allRendezVous.filter((rdv) => {
       if (!rdv.date_rdv) return false;
 
-      const sameDay = new Date(rdv.date_rdv).toISOString().slice(0, 10) === selectedKey;
+      const sameDay =
+        new Date(rdv.date_rdv).toISOString().slice(0, 10) === selectedKey;
+
       const samePrestataire =
         !rdvForm.prestataire_id ||
-        String(rdv.prestataire_id || rdv.prestataire?.id) === String(rdvForm.prestataire_id);
+        String(rdv.prestataire_id || rdv.prestataire?.id) ===
+          String(rdvForm.prestataire_id);
 
       const active =
         rdv.statut !== "Annulé" &&
@@ -221,7 +220,7 @@ function ClientDashboard() {
       return {
         level: "red",
         label: "Date passée",
-        message: "Cette date est passée. Veuillez choisir une date future.",
+        message: "Cette date est passée.",
         count,
       };
     }
@@ -239,7 +238,7 @@ function ClientDashboard() {
       return {
         level: "orange",
         label: "Moyennement chargé",
-        message: "Ce jour est moyennement chargé. Choisissez un horaire avec attention.",
+        message: "Ce jour est moyennement chargé.",
         count,
       };
     }
@@ -247,7 +246,7 @@ function ClientDashboard() {
     return {
       level: "green",
       label: "Disponible",
-      message: "Cette date semble disponible pour une réservation.",
+      message: "Cette date semble disponible.",
       count,
     };
   }, [rdvForm.date_rdv, rdvForm.prestataire_id, allRendezVous]);
@@ -346,7 +345,10 @@ function ClientDashboard() {
   };
 
   const handleReclamationChange = (e) => {
-    setReclamationForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setReclamationForm((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
   };
 
   const handleAddVehicule = async (e) => {
@@ -418,7 +420,8 @@ function ClientDashboard() {
 
       const data = await response.json();
 
-      if (!response.ok) throw new Error(data.message || "Erreur modification véhicule.");
+      if (!response.ok)
+        throw new Error(data.message || "Erreur modification véhicule.");
 
       setSuccess("Véhicule modifié avec succès.");
       setEditingVehiculeId(null);
@@ -435,7 +438,8 @@ function ClientDashboard() {
   };
 
   const handleDeleteVehicule = async (id) => {
-    if (!window.confirm("Êtes-vous sûr de vouloir supprimer ce véhicule ?")) return;
+    if (!window.confirm("Êtes-vous sûr de vouloir supprimer ce véhicule ?"))
+      return;
 
     setError("");
     setSuccess("");
@@ -467,12 +471,12 @@ function ClientDashboard() {
     }
 
     if (new Date(rdvForm.date_rdv) < new Date()) {
-      setError("Impossible de réserver un rendez-vous dans une date ou une heure passée.");
+      setError("Impossible de réserver dans le passé.");
       return;
     }
 
     if (selectedDayInfo?.level === "red") {
-      setError("Ce jour est indisponible ou très chargé. Veuillez choisir une autre date.");
+      setError("Ce jour est indisponible ou très chargé.");
       return;
     }
 
@@ -512,7 +516,8 @@ function ClientDashboard() {
   };
 
   const handleCancelRdv = async (id) => {
-    if (!window.confirm("Êtes-vous sûr de vouloir annuler ce rendez-vous ?")) return;
+    if (!window.confirm("Êtes-vous sûr de vouloir annuler ce rendez-vous ?"))
+      return;
 
     setError("");
     setSuccess("");
@@ -614,7 +619,8 @@ function ClientDashboard() {
   };
 
   const handleDeleteReclamation = async (id) => {
-    if (!window.confirm("Êtes-vous sûr de vouloir supprimer cette réclamation ?")) return;
+    if (!window.confirm("Êtes-vous sûr de vouloir supprimer cette réclamation ?"))
+      return;
 
     setError("");
     setSuccess("");
@@ -647,11 +653,16 @@ function ClientDashboard() {
     try {
       setLoadingChatbot(true);
 
-      const response = await apiFetch("http://localhost:3000/pannes/analyser", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: chatbotPrompt }),
-      });
+      const response = await apiFetch(
+        "http://localhost:3000/chatbot-rules/analyze",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: chatbotPrompt,
+          }),
+        }
+      );
 
       const data = await response.json();
 
@@ -659,13 +670,13 @@ function ClientDashboard() {
 
       setChatbotResult(data);
 
-      if (data.specialite) {
+      if (data.categorie) {
         setRdvForm((prev) => ({
           ...prev,
-          specialite: data.specialite,
+          specialite: data.categorie,
           prestataire_id: "",
         }));
-        setSuccess(`Spécialité recommandée : ${data.specialite}`);
+        setSuccess(`Spécialité recommandée : ${data.categorie}`);
       }
     } catch (err) {
       setError(err.message || "Erreur chatbot.");
@@ -730,17 +741,23 @@ function ClientDashboard() {
                 <h2>🧠 Santé technique du véhicule</h2>
                 <div className="health-circle"><span>{vehicleHealth}%</span></div>
                 <p className="health-status">
-                  {vehicleHealth > 70 ? "✅ Bon état général" : vehicleHealth > 40 ? "⚠️ À surveiller" : "❌ Risque élevé"}
+                  {vehicleHealth > 70
+                    ? "✅ Bon état général"
+                    : vehicleHealth > 40
+                    ? "⚠️ À surveiller"
+                    : "❌ Risque élevé"}
                 </p>
-                <p className="health-note">Score calculé selon les diagnostics, réclamations et gravité détectée.</p>
+                <p className="health-note">
+                  Score calculé selon les diagnostics, réclamations et gravité détectée.
+                </p>
               </div>
             </section>
 
             <section className="dashboard-grid">
               <div className="card chatbot-card">
                 <div className="card-header">
-                  <h2>🤖 Assistant intelligent</h2>
-                  <p>Décrivez votre panne et obtenez un diagnostic probable.</p>
+                  <h2>🤖 Assistant intelligent NLP</h2>
+                  <p>Décrivez votre panne et obtenez un diagnostic intelligent.</p>
                 </div>
 
                 <form onSubmit={handleChatbotAnalyse}>
@@ -748,7 +765,7 @@ function ClientDashboard() {
                     value={chatbotPrompt}
                     onChange={(e) => setChatbotPrompt(e.target.value)}
                     rows="5"
-                    placeholder="Ex : problème batterie, bruit moteur, carrosserie, freinage..."
+                    placeholder="Ex : Ma voiture chauffe et il y a de la fumée blanche..."
                   />
                   <button type="submit" className="submit-btn" disabled={loadingChatbot}>
                     {loadingChatbot ? "Analyse en cours..." : "Analyser la panne"}
@@ -756,13 +773,90 @@ function ClientDashboard() {
                 </form>
 
                 {chatbotResult && (
-                  <div className="diagnostic-box">
-                    <h3>Résultat du diagnostic</h3>
-                    <p><strong>Diagnostic :</strong> {chatbotResult.diagnostic}</p>
-                    <p><strong>Gravité :</strong> {chatbotResult.gravite}</p>
-                    <p><strong>Spécialité suggérée :</strong> {chatbotResult.specialite || "Non détectée"}</p>
-                    <p><strong>Prestataire requis :</strong> {chatbotResult.besoin_mecanicien ? "Oui" : "Non"}</p>
-                    {chatbotResult.besoin_mecanicien && (
+                  <div className="diagnostic-box chatbot-ai-box">
+                    <div className="chatbot-header-ai">
+                      <h3>🧠 Diagnostic IA</h3>
+
+                      <span
+                        className={`severity-badge ${
+                          String(chatbotResult.gravite || "").toLowerCase().includes("élev")
+                            ? "danger"
+                            : String(chatbotResult.gravite || "").toLowerCase().includes("moy")
+                            ? "warning"
+                            : "safe"
+                        }`}
+                      >
+                        {chatbotResult.gravite}
+                      </span>
+                    </div>
+
+                    <div className="confidence-section">
+                      <div className="confidence-label">
+                        <span>Confiance IA</span>
+                        <strong>{chatbotResult.confidence}%</strong>
+                      </div>
+
+                      <div className="confidence-bar">
+                        <div
+                          className="confidence-fill"
+                          style={{ width: `${chatbotResult.confidence}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="chatbot-info-grid">
+                      <div className="info-card">
+                        <h4>🔍 Diagnostic</h4>
+                        <p>{chatbotResult.diagnostic}</p>
+                      </div>
+
+                      <div className="info-card">
+                        <h4>🛠 Catégorie</h4>
+                        <p>{chatbotResult.categorie}</p>
+                      </div>
+
+                      <div className="info-card">
+                        <h4>💡 Conseil IA</h4>
+                        <p>{chatbotResult.conseil}</p>
+                      </div>
+
+                      <div className="info-card">
+                        <h4>💰 Estimation</h4>
+                        <p>
+                          {chatbotResult.cout_estime?.min || 0} DT -{" "}
+                          {chatbotResult.cout_estime?.max || 0} DT
+                        </p>
+                      </div>
+                    </div>
+
+                    {chatbotResult.symptoms?.length > 0 && (
+                      <div className="symptoms-section">
+                        <h4>📌 Symptômes détectés</h4>
+                        <div className="symptoms-list">
+                          {chatbotResult.symptoms.map((symptom, index) => (
+                            <span key={index} className="symptom-tag">
+                              {symptom}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {chatbotResult.alternatives?.length > 0 && (
+                      <div className="alternatives-section">
+                        <h4>🤖 Alternatives possibles</h4>
+                        <div className="alternatives-list">
+                          {chatbotResult.alternatives.map((alt, index) => (
+                            <div key={index} className="alternative-card">
+                              <strong>{alt.diagnostic}</strong>
+                              <span>{alt.confidence}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {chatbotResult.besoin_prestataire && (
                       <button className="primary-action" onClick={() => setActiveSection("rendezvous")}>
                         Prendre rendez-vous
                       </button>
@@ -774,11 +868,14 @@ function ClientDashboard() {
               <div className="card">
                 <h2>📌 Activité récente</h2>
                 <ul className="timeline">
-                  {chatbotResult && <li>🤖 Diagnostic effectué</li>}
+                  {chatbotResult && <li>🤖 Diagnostic IA effectué</li>}
                   {upcomingRdv.length > 0 && <li>📅 Rendez-vous actif</li>}
                   {reclamations.length > 0 && <li>⚠️ Réclamation envoyée</li>}
                   {vehicules.length > 0 && <li>🚘 Véhicule ajouté</li>}
-                  {!chatbotResult && upcomingRdv.length === 0 && reclamations.length === 0 && vehicules.length === 0 && <li>Aucune activité récente.</li>}
+                  {!chatbotResult &&
+                    upcomingRdv.length === 0 &&
+                    reclamations.length === 0 &&
+                    vehicules.length === 0 && <li>Aucune activité récente.</li>}
                 </ul>
               </div>
 
@@ -924,30 +1021,28 @@ function ClientDashboard() {
               </p>
 
               <div className="calendar-grid">
-  {clientCalendarDays.map((day) => (
-    <button
-      type="button"
-      className={`calendar-day ${day.level} ${
-        day.disabled ? "disabled" : "clickable"
-      }`}
-      key={day.key}
-      disabled={day.disabled}
-      onClick={() => {
-        if (day.disabled) return;
+                {clientCalendarDays.map((day) => (
+                  <button
+                    type="button"
+                    className={`calendar-day ${day.level} ${day.disabled ? "disabled" : "clickable"}`}
+                    key={day.key}
+                    disabled={day.disabled}
+                    onClick={() => {
+                      if (day.disabled) return;
 
-        setRdvForm((prev) => ({
-          ...prev,
-          date_rdv: `${day.key}T09:00`,
-        }));
-      }}
-    >
-      <strong>{day.day}</strong>
-      <span>{day.date}</span>
-      <small>{day.count} RDV</small>
-      <em>{day.label}</em>
-    </button>
-  ))}
-</div>
+                      setRdvForm((prev) => ({
+                        ...prev,
+                        date_rdv: `${day.key}T09:00`,
+                      }));
+                    }}
+                  >
+                    <strong>{day.day}</strong>
+                    <span>{day.date}</span>
+                    <small>{day.count} RDV</small>
+                    <em>{day.label}</em>
+                  </button>
+                ))}
+              </div>
 
               <div className="calendar-legend">
                 <span><i className="legend-green"></i> Disponible</span>

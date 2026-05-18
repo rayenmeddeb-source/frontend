@@ -44,6 +44,8 @@ function SignupPage() {
         throw new Error("Les mots de passe ne correspondent pas.");
       }
 
+      const cleanEmail = email.trim();
+
       const response = await fetch("http://localhost:3000/auth/signup", {
         method: "POST",
         headers: {
@@ -52,7 +54,7 @@ function SignupPage() {
         body: JSON.stringify({
           nom: nom.trim(),
           prenom: prenom.trim(),
-          email: email.trim(),
+          email: cleanEmail,
           password,
         }),
       });
@@ -63,7 +65,7 @@ function SignupPage() {
         throw new Error(data.message || "Erreur lors de l’inscription");
       }
 
-      setSuccess("Compte client créé avec succès. Vous pouvez maintenant vous connecter.");
+      setSuccess("Compte créé. Un code de vérification a été envoyé par email.");
 
       setFormData({
         nom: "",
@@ -74,7 +76,7 @@ function SignupPage() {
       });
 
       setTimeout(() => {
-        navigate("/");
+        navigate(`/verify-email?email=${encodeURIComponent(cleanEmail)}`);
       }, 1200);
     } catch (err) {
       setError(err.message || "Erreur lors de l’inscription.");
