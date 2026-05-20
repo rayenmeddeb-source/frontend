@@ -43,6 +43,7 @@ function ClientDashboard() {
 
   const [reclamationForm, setReclamationForm] = useState({
     sujet: "",
+    prestataire_id: "",
     description: "",
   });
 
@@ -168,17 +169,36 @@ function ClientDashboard() {
         (chatbotResult?.gravite === "moyenne" ? 15 : 0))
   );
 
+  const normalizeStatus = (value) =>
+    String(value || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
   const sortedRdv = [...rendezVous].sort(
     (a, b) => new Date(a.date_rdv) - new Date(b.date_rdv)
   );
 
-  const upcomingRdv = sortedRdv.filter(
-    (rdv) =>
-      rdv.statut !== "Annulé" &&
-      rdv.statut !== "Annule" &&
-      rdv.statut !== "Terminé" &&
-      rdv.statut !== "Termine" &&
-      new Date(rdv.date_rdv) >= new Date()
+  const isClientHistorique = (rdv) => {
+    const statut = normalizeStatus(rdv.statut);
+
+    return (
+      statut === "termine" ||
+      statut === "annule" ||
+      statut === "refuse"
+    );
+  };
+
+  const clientRdvActifs = sortedRdv.filter(
+    (rdv) => !isClientHistorique(rdv)
+  );
+
+  const clientRdvHistorique = sortedRdv.filter((rdv) =>
+    isClientHistorique(rdv)
+  );
+
+  const upcomingRdv = clientRdvActifs.filter(
+    (rdv) => new Date(rdv.date_rdv) >= new Date()
   );
 
   const specialites = [...new Set(prestataires.map((p) => p.specialite).filter(Boolean))];
@@ -190,6 +210,18 @@ function ClientDashboard() {
   const selectedPrestataire = prestataires.find(
     (p) => String(p.id) === String(rdvForm.prestataire_id)
   );
+
+  const prestatairesAvecRdv = prestataires.filter((prestataire) =>
+    rendezVous.some(
+      (rdv) =>
+        String(rdv.prestataire_id || rdv.prestataire?.id) ===
+        String(prestataire.id)
+    )
+  );
+
+  const reclamationRequiresPrestataire =
+    reclamationForm.sujet === "Mauvaise prestation" ||
+    reclamationForm.sujet === "Retard rendez-vous";
 
   const selectedDayInfo = useMemo(() => {
     if (!rdvForm.date_rdv) return null;
@@ -541,6 +573,11 @@ function ClientDashboard() {
     setError("");
     setSuccess("");
 
+    if (reclamationRequiresPrestataire && !reclamationForm.prestataire_id) {
+      setError("Veuillez sélectionner le prestataire concerné.");
+      return;
+    }
+
     try {
       const response = await apiFetch("http://localhost:3000/reclamations", {
         method: "POST",
@@ -559,7 +596,11 @@ function ClientDashboard() {
       }
 
       setSuccess("Réclamation envoyée avec succès.");
-      setReclamationForm({ sujet: "", description: "" });
+      setReclamationForm({
+        sujet: "",
+        prestataire_id: "",
+        description: "",
+      });
       fetchReclamations();
     } catch (err) {
       setError(err.message || "Erreur envoi réclamation.");
@@ -570,6 +611,7 @@ function ClientDashboard() {
     setEditingReclamationId(rec.id);
     setReclamationForm({
       sujet: rec.sujet || "",
+      prestataire_id: rec.prestataire_id || "",
       description: rec.description || "",
     });
     setActiveSection("reclamations");
@@ -610,7 +652,11 @@ function ClientDashboard() {
 
   const handleCancelEditReclamation = () => {
     setEditingReclamationId(null);
-    setReclamationForm({ sujet: "", description: "" });
+    setReclamationForm({
+      sujet: "",
+      prestataire_id: "",
+      description: "",
+    });
   };
 
   const handleDeleteReclamation = async (id) => {
@@ -985,11 +1031,11 @@ function ClientDashboard() {
 
             <div className="card">
               <h2>Mes rendez-vous</h2>
-              {loadingRdv ? <p>Chargement...</p> : sortedRdv.length === 0 ? (
+              {loadingRdv ? <p>Chargement...</p> : clientRdvActifs.length === 0 ? (
                 <p className="empty-text">Aucun rendez-vous.</p>
               ) : (
                 <div className="list">
-                  {sortedRdv.map((rdv) => (
+                  {clientRdvActifs.map((rdv) => (
                     <div className="mini-card rdv-card" key={rdv.id}>
                       <div className="rdv-card-header">
                         <h3>Rendez-vous #{rdv.id}</h3>
@@ -1022,15 +1068,68 @@ function ClientDashboard() {
               <h2>{editingReclamationId ? "Modifier la réclamation" : "Envoyer une réclamation"}</h2>
 
               <form onSubmit={editingReclamationId ? handleUpdateReclamation : handleAddReclamation}>
-                <input type="text" name="sujet" value={reclamationForm.sujet} onChange={handleReclamationChange} placeholder="Sujet" />
-                <textarea name="description" value={reclamationForm.description} onChange={handleReclamationChange} rows="5" placeholder="Décrivez précisément votre problème..." />
+                <div className="input-group">
+                  <label>Motif</label>
+                  <select
+                    name="sujet"
+                    value={reclamationForm.sujet}
+                    onChange={handleReclamationChange}
+                  >
+                    <option value="">Sélectionner un motif</option>
+                    <option value="Mauvaise prestation">Mauvaise prestation</option>
+                    <option value="Retard rendez-vous">Retard rendez-vous</option>
+                    <option value="Problème paiement">Problème paiement</option>
+                    <option value="Bug plateforme">Bug plateforme</option>
+                    <option value="Lenteur plateforme">Lenteur plateforme</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </div>
+
+                {(reclamationForm.sujet === "Mauvaise prestation" ||
+                  reclamationForm.sujet === "Retard rendez-vous") && (
+                  <div className="input-group">
+                    <label>Prestataire concerné</label>
+                    <select
+                      name="prestataire_id"
+                      value={reclamationForm.prestataire_id}
+                      onChange={handleReclamationChange}
+                    >
+                      <option value="">Sélectionner un prestataire</option>
+                      {prestatairesAvecRdv.map((prestataire) => (
+                        <option key={prestataire.id} value={prestataire.id}>
+                          {prestataire.nom} - {prestataire.specialite || "Prestataire"}
+                        </option>
+                      ))}
+                    </select>
+
+                    {prestatairesAvecRdv.length === 0 && (
+                      <small className="form-help-text">
+                        Aucun prestataire disponible : vous devez avoir au moins un rendez-vous avec un prestataire pour envoyer ce type de réclamation.
+                      </small>
+                    )}
+                  </div>
+                )}
+
+                <div className="input-group">
+                  <label>Description</label>
+                  <textarea
+                    name="description"
+                    value={reclamationForm.description}
+                    onChange={handleReclamationChange}
+                    rows="5"
+                  />
+                </div>
 
                 <button type="submit" className="submit-btn">
                   {editingReclamationId ? "Enregistrer les modifications" : "Envoyer"}
                 </button>
 
                 {editingReclamationId && (
-                  <button type="button" className="cancel-btn" onClick={handleCancelEditReclamation}>
+                  <button
+                    type="button"
+                    className="cancel-btn"
+                    onClick={handleCancelEditReclamation}
+                  >
                     Annuler la modification
                   </button>
                 )}

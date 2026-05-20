@@ -149,18 +149,22 @@ body {
 
 .admin-header-action,
 .primary-btn {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: linear-gradient(135deg, #2563eb, #38bdf8);
   color: white;
 }
+.encours-btn {
+   background: linear-gradient(135deg, #f59e0b, #ea580c);
+   color: white;
+}
 
-.secondary-btn {
-  background: #dbeafe;
-  color: #1d4ed8;
+.accept-btn {
+   background: linear-gradient(135deg, #22c55e, #16a34a);
+   color: white;
 }
 
 .success-btn {
-  background: #dcfce7;
-  color: #166534;
+  background: linear-gradient(135deg, #111827, #000000);
+  color: white;
 }
 
 .delete-btn {
@@ -499,4 +503,13 @@ textarea:focus {
   .admin-tools {
     grid-template-columns: 1fr;
   }
+}
+.admin-stat-card.clickable {
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-stat-card.clickable:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
 }

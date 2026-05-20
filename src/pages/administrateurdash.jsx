@@ -574,8 +574,8 @@ function AdministrateurDashboard() {
       {rdv.motif && <p><strong>Motif :</strong> {rdv.motif}</p>}
 
       <div className="action-row">
-        <button className="secondary-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "Accepté")}>Accepter</button>
-        <button className="primary-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "En cours")}>En cours</button>
+        <button className="accept-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "Accepté")}>Accepter</button>
+        <button className="encours-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "En cours")}>En cours</button>
         <button className="success-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "Terminé")}>Terminer</button>
         <button className="delete-btn" onClick={() => handleUpdateRdvStatus(rdv.id, "Annulé")}>Annuler</button>
       </div>
@@ -648,13 +648,57 @@ function AdministrateurDashboard() {
         {activeSection === "dashboard" && (
           <>
             <section className="admin-stats-grid">
-              <div className="admin-stat-card"><span>👥</span><h3>Clients</h3><p>{dashboardStats.totalClients}</p></div>
-              <div className="admin-stat-card"><span>🕒</span><h3>Demandes</h3><p>{loadingPendingClients ? "..." : dashboardStats.pendingClients}</p></div>
-              <div className="admin-stat-card"><span>🔧</span><h3>Prestataires</h3><p>{dashboardStats.totalPrestataires}</p></div>
-              <div className="admin-stat-card"><span>📅</span><h3>Rendez-vous</h3><p>{loadingRdv ? "..." : dashboardStats.totalRendezVous}</p></div>
-              <div className="admin-stat-card"><span>⚠️</span><h3>Réclamations</h3><p>{dashboardStats.totalReclamations}</p></div>
-              <div className="admin-stat-card"><span>✅</span><h3>Taux acceptation</h3><p>{loadingRdv ? "..." : `${dashboardStats.acceptanceRate}%`}</p></div>
-            </section>
+  <div
+    className="admin-stat-card clickable"
+    onClick={() => setActiveSection("clients")}
+  >
+    <span>👥</span>
+    <h3>Clients</h3>
+    <p>{dashboardStats.totalClients}</p>
+  </div>
+
+  <div
+    className="admin-stat-card clickable"
+    onClick={() => setActiveSection("clients")}
+  >
+    <span>🕒</span>
+    <h3>Demandes</h3>
+    <p>{loadingPendingClients ? "..." : dashboardStats.pendingClients}</p>
+  </div>
+
+  <div
+    className="admin-stat-card clickable"
+    onClick={() => setActiveSection("prestataires")}
+  >
+    <span>🔧</span>
+    <h3>Prestataires</h3>
+    <p>{dashboardStats.totalPrestataires}</p>
+  </div>
+
+  <div
+    className="admin-stat-card clickable"
+    onClick={() => setActiveSection("rendezvous")}
+  >
+    <span>📅</span>
+    <h3>Rendez-vous</h3>
+    <p>{loadingRdv ? "..." : dashboardStats.totalRendezVous}</p>
+  </div>
+
+  <div
+    className="admin-stat-card clickable"
+    onClick={() => setActiveSection("reclamations")}
+  >
+    <span>⚠️</span>
+    <h3>Réclamations</h3>
+    <p>{dashboardStats.totalReclamations}</p>
+  </div>
+
+  <div className="admin-stat-card">
+    <span>✅</span>
+    <h3>Taux acceptation</h3>
+    <p>{loadingRdv ? "..." : `${dashboardStats.acceptanceRate}%`}</p>
+  </div>
+</section>
 
             <section className="admin-grid">
               <div className="admin-card">

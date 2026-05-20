@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../utils/api";
 import "./clientdash.css";
+import logo from "../asset/logo.png";
 
 function PrestataireDashboard() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ function PrestataireDashboard() {
   const [services, setServices] = useState([]);
   const [rendezVous, setRendezVous] = useState([]);
   const [reclamations, setReclamations] = useState([]);
+  const [clients, setClients] = useState([]);
 
   const [activeSection, setActiveSection] = useState("dashboard");
   const [loadingServices, setLoadingServices] = useState(false);
@@ -36,8 +38,30 @@ function PrestataireDashboard() {
 
   const [reclamationForm, setReclamationForm] = useState({
     sujet: "",
+    client_id: "",
     description: "",
   });
+
+  const normalize = (value) =>
+    String(value || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+  const fetchClients = async () => {
+    try {
+      const res = await apiFetch("http://localhost:3000/admins/clients");
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Erreur chargement clients.");
+      }
+
+      setClients(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "Erreur chargement clients.");
+    }
+  };
 
   const fetchServices = async () => {
     if (!user?.id) return;
@@ -55,7 +79,7 @@ function PrestataireDashboard() {
         throw new Error(data.message || "Erreur de chargement des services.");
       }
 
-      setServices(data);
+      setServices(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || "Erreur de chargement des services.");
     } finally {
@@ -79,7 +103,7 @@ function PrestataireDashboard() {
         throw new Error(data.message || "Erreur de chargement des rendez-vous.");
       }
 
-      setRendezVous(data);
+      setRendezVous(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || "Erreur de chargement des rendez-vous.");
     } finally {
@@ -99,7 +123,7 @@ function PrestataireDashboard() {
         throw new Error(data.message || "Erreur de chargement des réclamations.");
       }
 
-      setReclamations(data);
+      setReclamations(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || "Erreur de chargement des réclamations.");
     } finally {
@@ -116,21 +140,22 @@ function PrestataireDashboard() {
     fetchServices();
     fetchRdv();
     fetchReclamations();
+    fetchClients();
   }, []);
 
   if (!user) {
     return <div className="loading-page">Chargement...</div>;
   }
 
-  const normalize = (value) =>
-    String(value || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
   const isHistorique = (rdv) => {
     const statut = normalize(rdv.statut);
-    return statut === "termine" || statut === "annule" || statut === "refuse";
+
+    return (
+      statut === "accepte" ||
+      statut === "termine" ||
+      statut === "annule" ||
+      statut === "refuse"
+    );
   };
 
   const sortedRdv = [...rendezVous].sort((a, b) => {
@@ -139,8 +164,24 @@ function PrestataireDashboard() {
     return rdvSort === "dateDesc" ? db - da : da - db;
   });
 
-  const rdvActifs = sortedRdv.filter((rdv) => !isHistorique(rdv));
+  const rdvActifs = sortedRdv.filter((rdv) => {
+    const statut = normalize(rdv.statut);
+    return statut === "en attente" || statut === "en cours";
+  });
+
   const rdvHistorique = sortedRdv.filter((rdv) => isHistorique(rdv));
+
+  const clientsAvecRdv = clients.filter((client) =>
+    rendezVous.some(
+      (rdv) => String(rdv.client_id || rdv.client?.id) === String(client.id)
+    )
+  );
+
+  const reclamationRequiresClient =
+    reclamationForm.sujet === "Comportement client" ||
+    reclamationForm.sujet === "Retard client" ||
+    reclamationForm.sujet === "Annulation abusive" ||
+    reclamationForm.sujet === "Problème paiement";
 
   const filterRdv = (list) => {
     return list.filter((rdv) => {
@@ -167,7 +208,15 @@ function PrestataireDashboard() {
   const tauxAcceptation = rendezVous.length
     ? Math.round(
         (rendezVous.filter((r) =>
-          ["Accepté", "Accepte", "Confirmé", "Confirme", "En cours", "Terminé", "Termine"].includes(r.statut)
+          [
+            "Accepté",
+            "Accepte",
+            "Confirmé",
+            "Confirme",
+            "En cours",
+            "Terminé",
+            "Termine",
+          ].includes(r.statut)
         ).length /
           rendezVous.length) *
           100
@@ -205,7 +254,10 @@ function PrestataireDashboard() {
       days.push({
         key,
         day: d.toLocaleDateString("fr-FR", { weekday: "short" }),
-        date: d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+        date: d.toLocaleDateString("fr-FR", {
+          day: "2-digit",
+          month: "2-digit",
+        }),
         count,
         level,
         label,
@@ -228,6 +280,7 @@ function PrestataireDashboard() {
   const resetReclamationForm = () => {
     setReclamationForm({
       sujet: "",
+      client_id: "",
       description: "",
     });
   };
@@ -406,6 +459,11 @@ function PrestataireDashboard() {
     setError("");
     setSuccess("");
 
+    if (reclamationRequiresClient && !reclamationForm.client_id) {
+      setError("Veuillez sélectionner le client concerné.");
+      return;
+    }
+
     try {
       const response = await apiFetch("http://localhost:3000/reclamations", {
         method: "POST",
@@ -437,6 +495,7 @@ function PrestataireDashboard() {
     setEditingReclamationId(rec.id);
     setReclamationForm({
       sujet: rec.sujet || "",
+      client_id: rec.client_id || "",
       description: rec.description || "",
     });
     setActiveSection("reclamations");
@@ -527,6 +586,10 @@ function PrestataireDashboard() {
       </p>
 
       <p>
+        <strong>Client :</strong> {rdv.client?.nom || rdv.client_id || "-"}
+      </p>
+
+      <p>
         <strong>Véhicule :</strong>{" "}
         {rdv.vehicule?.immatriculation ||
           rdv.immatriculation ||
@@ -542,15 +605,15 @@ function PrestataireDashboard() {
 
       {showActions && (
         <div className="action-row">
-          <button className="edit-btn" onClick={() => updateStatus(rdv.id, "Accepté")}>
+          <button className="accept-btn" onClick={() => updateStatus(rdv.id, "Accepté")}>
             Accepter
           </button>
 
-          <button className="primary-action" onClick={() => updateStatus(rdv.id, "En cours")}>
+          <button className="encours-btn" onClick={() => updateStatus(rdv.id, "En cours")}>
             En cours
           </button>
 
-          <button className="submit-btn" onClick={() => updateStatus(rdv.id, "Terminé")}>
+          <button className="success-btn" onClick={() => updateStatus(rdv.id, "Terminé")}>
             Terminer
           </button>
 
@@ -594,13 +657,10 @@ function PrestataireDashboard() {
     <div className="client-page">
       <aside className="client-sidebar">
         <div className="sidebar-logo">
-          <div className="logo-icon">🔧</div>
-          <div>
-            <h2>AutoAssist</h2>
+            <img src={logo} alt="Logo" className="site-logo" />
             <p>{user?.specialite || "Espace prestataire"}</p>
-          </div>
         </div>
-
+        
         <nav className="sidebar-nav">
           <button className={activeSection === "dashboard" ? "active" : ""} onClick={() => setActiveSection("dashboard")}>🏠 Dashboard</button>
           <button className={activeSection === "services" ? "active" : ""} onClick={() => setActiveSection("services")}>🛠 Mes services</button>
@@ -640,37 +700,25 @@ function PrestataireDashboard() {
         {activeSection === "dashboard" && (
           <>
             <section className="stats-grid">
-              <div
-                className="stat-card clickable-card"
-                onClick={() => setActiveSection("services")}
-              >
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("services")}>
                 <span>🛠</span>
                 <h3>Services</h3>
                 <p>{services.length}</p>
               </div>
 
-              <div
-                className="stat-card clickable-card"
-                onClick={() => setActiveSection("rendezvous")}
-              >
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("rendezvous")}>
                 <span>📅</span>
                 <h3>RDV actifs</h3>
                 <p>{rdvActifs.length}</p>
               </div>
 
-              <div
-                className="stat-card clickable-card"
-                onClick={() => setActiveSection("historique")}
-              >
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("historique")}>
                 <span>🕘</span>
                 <h3>Historique</h3>
                 <p>{rdvHistorique.length}</p>
               </div>
 
-              <div
-                className="stat-card clickable-card"
-                onClick={() => setActiveSection("calendrier")}
-              >
+              <div className="stat-card clickable-card" onClick={() => setActiveSection("calendrier")}>
                 <span>✅</span>
                 <h3>Taux acceptation</h3>
                 <p>{tauxAcceptation}%</p>
@@ -720,51 +768,28 @@ function PrestataireDashboard() {
                 <div className="form-grid">
                   <div className="input-group">
                     <label>Titre du service</label>
-                    <input
-                      name="titre"
-                      value={formData.titre}
-                      onChange={handleServiceChange}
-                    />
+                    <input name="titre" value={formData.titre} onChange={handleServiceChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Catégorie</label>
-                    <input
-                      name="categorie"
-                      value={formData.categorie}
-                      onChange={handleServiceChange}
-                    />
+                    <input name="categorie" value={formData.categorie} onChange={handleServiceChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Prix minimum</label>
-                    <input
-                      name="prix_min"
-                      type="number"
-                      value={formData.prix_min}
-                      onChange={handleServiceChange}
-                    />
+                    <input name="prix_min" type="number" value={formData.prix_min} onChange={handleServiceChange} />
                   </div>
 
                   <div className="input-group">
                     <label>Prix maximum</label>
-                    <input
-                      name="prix_max"
-                      type="number"
-                      value={formData.prix_max}
-                      onChange={handleServiceChange}
-                    />
+                    <input name="prix_max" type="number" value={formData.prix_max} onChange={handleServiceChange} />
                   </div>
                 </div>
 
                 <div className="input-group">
                   <label>Description</label>
-                  <textarea
-                    name="description"
-                    value={formData.description}
-                    onChange={handleServiceChange}
-                    rows="5"
-                  />
+                  <textarea name="description" value={formData.description} onChange={handleServiceChange} rows="5" />
                 </div>
 
                 <button type="submit" className="submit-btn">
@@ -817,17 +842,11 @@ function PrestataireDashboard() {
                       </p>
 
                       <div className="action-row">
-                        <button
-                          className="edit-btn"
-                          onClick={() => handleStartEditService(service)}
-                        >
+                        <button className="edit-btn" onClick={() => handleStartEditService(service)}>
                           Modifier
                         </button>
 
-                        <button
-                          className="delete-btn"
-                          onClick={() => handleDeleteService(service.id)}
-                        >
+                        <button className="delete-btn" onClick={() => handleDeleteService(service.id)}>
                           Supprimer
                         </button>
                       </div>
@@ -861,21 +880,44 @@ function PrestataireDashboard() {
         {activeSection === "historique" && (
           <section className="dashboard-grid">
             <div className="card">
-              <h2>🕘 Historique des rendez-vous</h2>
-              <RvdTools />
+            <h2>🕘 Historique des rendez-vous</h2>
 
-              {loadingRdv ? (
-                <p>Chargement...</p>
-              ) : filteredRdvHistorique.length === 0 ? (
-                <p className="empty-text">Aucun rendez-vous dans l’historique.</p>
-              ) : (
-                <div className="list">
-                  {filteredRdvHistorique.map((rdv) => renderRdvCard(rdv, false))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+             <div className="rdv-tools">
+             <input
+                value={rdvSearch}
+                onChange={(e) => setRdvSearch(e.target.value)}
+               placeholder="Rechercher : statut, motif, immatriculation..."
+              />
+
+              <select
+                value={rdvStatusFilter}
+                onChange={(e) => setRdvStatusFilter(e.target.value)}
+              >
+                <option value="Tous">Tous les statuts</option>
+                <option value="Accepté">Accepté</option>
+                <option value="Terminé">Terminé</option>
+                <option value="Annulé">Annulé</option>
+                <option value="Refusé">Refusé</option>
+              </select>
+
+        <select value={rdvSort} onChange={(e) => setRdvSort(e.target.value)}>
+          <option value="dateAsc">Date la plus proche</option>
+          <option value="dateDesc">Date la plus récente</option>
+        </select>
+      </div>
+
+      {loadingRdv ? (
+        <p>Chargement...</p>
+      ) : filteredRdvHistorique.length === 0 ? (
+        <p className="empty-text">Aucun rendez-vous dans l’historique.</p>
+      ) : (
+        <div className="list">
+          {filteredRdvHistorique.map((rdv) => renderRdvCard(rdv, false))}
+        </div>
+      )}
+    </div>
+  </section>
+)}
 
         {activeSection === "calendrier" && (
           <section className="dashboard-grid">
@@ -905,8 +947,44 @@ function PrestataireDashboard() {
               <h2>{editingReclamationId ? "Modifier la réclamation" : "Envoyer une réclamation"}</h2>
 
               <form onSubmit={editingReclamationId ? handleUpdateReclamation : handleAddReclamation}>
-                <input name="sujet" placeholder="Sujet" value={reclamationForm.sujet} onChange={handleReclamationChange} />
-                <textarea name="description" placeholder="Description" value={reclamationForm.description} onChange={handleReclamationChange} rows="5" />
+                <div className="input-group">
+                  <label>Motif</label>
+                  <select name="sujet" value={reclamationForm.sujet} onChange={handleReclamationChange}>
+                    <option value="">Sélectionner un motif</option>
+                    <option value="Comportement client">Comportement client</option>
+                    <option value="Retard client">Retard client</option>
+                    <option value="Annulation abusive">Annulation abusive</option>
+                    <option value="Problème paiement">Problème paiement</option>
+                    <option value="Bug plateforme">Bug plateforme</option>
+                    <option value="Lenteur plateforme">Lenteur plateforme</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </div>
+
+                {reclamationRequiresClient && (
+                  <div className="input-group">
+                    <label>Client concerné</label>
+                    <select name="client_id" value={reclamationForm.client_id} onChange={handleReclamationChange}>
+                      <option value="">Sélectionner un client</option>
+                      {clientsAvecRdv.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {client.nom} {client.prenom || ""}
+                        </option>
+                      ))}
+                    </select>
+
+                    {clientsAvecRdv.length === 0 && (
+                      <small className="form-help-text">
+                        Aucun client disponible : vous devez avoir au moins un rendez-vous avec un client pour envoyer ce type de réclamation.
+                      </small>
+                    )}
+                  </div>
+                )}
+
+                <div className="input-group">
+                  <label>Description</label>
+                  <textarea name="description" value={reclamationForm.description} onChange={handleReclamationChange} rows="5" />
+                </div>
 
                 <button type="submit" className="submit-btn">
                   {editingReclamationId ? "Enregistrer les modifications" : "Envoyer"}
