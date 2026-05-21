@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../utils/api";
 import "./admindash.css";
+import logo from "../asset/logo.png";
 
 function AdministrateurDashboard() {
   const navigate = useNavigate();
@@ -610,12 +611,9 @@ function AdministrateurDashboard() {
     <div className="admin-page">
       <aside className="admin-sidebar">
         <div className="admin-logo">
-          <div className="admin-logo-icon">⚙️</div>
-          <div>
-            <h2>AutoAssist</h2>
-            <p>Back Office</p>
+          <img src={logo} alt="AutoAssist" className="admin-site-logo" />
+          <p>Back Office</p>
           </div>
-        </div>
 
         <nav className="admin-nav">
           <button className={activeSection === "dashboard" ? "active" : ""} onClick={() => setActiveSection("dashboard")}>🏠 Dashboard</button>

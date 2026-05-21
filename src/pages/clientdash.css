@@ -1071,3 +1071,8 @@ textarea {
   height: auto;
   object-fit: contain;
 }
+.site-logo {
+  width: 180px;
+  height: auto;
+  object-fit: contain;
+}

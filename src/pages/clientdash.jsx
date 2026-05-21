@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../utils/api";
 import "./clientdash.css";
-
+import logo from "../asset/logo.png";
 function ClientDashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user"));
@@ -724,11 +724,8 @@ function ClientDashboard() {
     <div className="client-page">
       <aside className="client-sidebar">
         <div className="sidebar-logo">
-          <div className="logo-icon">🚗</div>
-          <div>
-            <h2>AutoAssist</h2>
-            <p>Espace client</p>
-          </div>
+           <img src={logo} alt="Logo" className="site-logo" />
+           <p>Espace client</p>
         </div>
 
         <nav className="sidebar-nav">
