@@ -22,6 +22,8 @@ function AdministrateurDashboard() {
   const [loadingPendingClients, setLoadingPendingClients] = useState(false);
   const [loadingPrestataires, setLoadingPrestataires] = useState(false);
   const [loadingRdv, setLoadingRdv] = useState(false);
+  const [chatbotHistory, setChatbotHistory] = useState([]);
+  const [loadingChatbotHistory, setLoadingChatbotHistory] = useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -175,6 +177,31 @@ function AdministrateurDashboard() {
       setLoadingRdv(false);
     }
   };
+  const fetchChatbotHistory = async () => {
+  try {
+    setLoadingChatbotHistory(true);
+
+    const response = await apiFetch(
+      "http://localhost:3000/chatbot-history"
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Erreur historique chatbot."
+      );
+    }
+
+    setChatbotHistory(Array.isArray(data) ? data : []);
+  } catch (err) {
+    setError(
+      err.message || "Erreur historique chatbot."
+    );
+  } finally {
+    setLoadingChatbotHistory(false);
+  }
+};
 
   useEffect(() => {
     if (!user) {
@@ -188,6 +215,7 @@ function AdministrateurDashboard() {
     fetchPendingClients();
     fetchPrestataires();
     fetchRendezVous();
+    fetchChatbotHistory();
   }, []);
 
   const handleRuleChange = (e) => {
@@ -858,40 +886,58 @@ function AdministrateurDashboard() {
         )}
 
         {activeSection === "chatbot" && (
-          <section className="admin-grid two-cols">
+          <section className="admin-grid">
             <div className="admin-card">
-              <h2>Ajouter une règle du chatbot</h2>
-              <form onSubmit={handleAddRule}>
-                <div className="admin-form-grid">
-                  <input type="text" name="mot_cle" value={ruleFormData.mot_cle} onChange={handleRuleChange} placeholder="Mot-clé : batterie" required />
-                  <input type="text" name="gravite" value={ruleFormData.gravite} onChange={handleRuleChange} placeholder="Gravité : élevée" required />
-                  <input type="number" name="cout_min" value={ruleFormData.cout_min} onChange={handleRuleChange} placeholder="Coût min" />
-                  <input type="number" name="cout_max" value={ruleFormData.cout_max} onChange={handleRuleChange} placeholder="Coût max" />
-                  <select name="categorie" value={ruleFormData.categorie} onChange={handleRuleChange}>
-                    <option value="">Catégorie / spécialité</option>
-                    {specialiteOptions.map((specialite) => <option key={specialite} value={specialite}>{specialite}</option>)}
-                  </select>
-                  <label className="check-line"><input type="checkbox" name="besoin_prestataire" checked={ruleFormData.besoin_prestataire} onChange={handleRuleChange} /> Besoin prestataire</label>
-                  <label className="check-line"><input type="checkbox" name="actif" checked={ruleFormData.actif} onChange={handleRuleChange} /> Règle active</label>
+              <div className="section-title-row">
+                <div>
+                  <h2>🤖 Historique des conversations IA</h2>
+                  <p>
+                    Conversations entre les clients et l’assistant automobile intelligent.
+                  </p>
                 </div>
-                <textarea name="diagnostic" value={ruleFormData.diagnostic} onChange={handleRuleChange} placeholder="Diagnostic probable..." rows="4" required />
-                <button type="submit" className="primary-btn full">Ajouter la règle</button>
-              </form>
-            </div>
+              </div>
 
-            <div className="admin-card">
-              <div className="section-title-row"><h2>Règles du chatbot</h2><button className="secondary-btn" onClick={handleImportPresets}>Importer presets</button></div>
-              {loadingRules ? <p>Chargement...</p> : rules.length === 0 ? <p className="empty-text">Aucune règle disponible.</p> : (
+              {loadingChatbotHistory ? (
+                <p>Chargement...</p>
+              ) : chatbotHistory.length === 0 ? (
+                <p className="empty-text">
+                  Aucun historique chatbot disponible.
+                </p>
+              ) : (
                 <div className="admin-list">
-                  {rules.map((rule) => (
-                    <div className="admin-card-item" key={rule.id}>
-                      <div className="item-topline"><h3>{rule.mot_cle}</h3><span className={`status-badge ${rule.actif ? "status-done" : "status-refused"}`}>{rule.actif ? "Active" : "Inactive"}</span></div>
-                      <p><strong>Diagnostic :</strong> {rule.diagnostic}</p>
-                      <p><strong>Gravité :</strong> {rule.gravite}</p>
-                      <p><strong>Coût :</strong> {rule.cout_min ?? "-"} - {rule.cout_max ?? "-"} TND</p>
-                      <p><strong>Catégorie :</strong> {rule.categorie || "-"}</p>
-                      <p><strong>Prestataire requis :</strong> {rule.besoin_prestataire ? "Oui" : "Non"}</p>
-                      <button className="delete-btn" onClick={() => handleDeleteRule(rule.id)}>Supprimer</button>
+                  {chatbotHistory.map((chat) => (
+                    <div className="admin-card-item" key={chat.id}>
+                      <div className="item-topline">
+                        <h3>
+                          👤 Client #{chat.client_id}
+                        </h3>
+
+                        <span className="status-badge status-done">
+                          {chat.confidence || 0}%
+                        </span>
+                      </div>
+
+                      <p>
+                        <strong>🗨️ Message :</strong>{" "}
+                        {chat.message_client}
+                      </p>
+
+                      <p>
+                        <strong>🤖 Réponse IA :</strong>{" "}
+                        {chat.reponse_bot}
+                      </p>
+
+                      <p>
+                        <strong>🔍 Diagnostic :</strong>{" "}
+                        {chat.diagnostic || "-"}
+                      </p>
+
+                      <p>
+                        <strong>📅 Date :</strong>{" "}
+                        {chat.created_at
+                          ? new Date(chat.created_at).toLocaleString()
+                          : "-"}
+                      </p>
                     </div>
                   ))}
                 </div>

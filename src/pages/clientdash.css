@@ -1076,3 +1076,12 @@ textarea {
   height: auto;
   object-fit: contain;
 }
+.chatbot-input-zone input {
+  color: #0f172a !important;
+  background: #ffffff !important;
+  caret-color: #2563eb !important;
+}
+
+.chatbot-input-zone input::placeholder {
+  color: #94a3b8 !important;
+}

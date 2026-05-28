@@ -189,6 +189,7 @@ function ClientDashboard() {
     );
   };
 
+
   const clientRdvActifs = sortedRdv.filter(
     (rdv) => !isClientHistorique(rdv)
   );
@@ -222,6 +223,15 @@ function ClientDashboard() {
   const reclamationRequiresPrestataire =
     reclamationForm.sujet === "Mauvaise prestation" ||
     reclamationForm.sujet === "Retard rendez-vous";
+  const getPrestataireLabel = (prestataireId) => {
+    const prestataire = prestataires.find(
+      (p) => String(p.id) === String(prestataireId)
+      );
+
+    if (!prestataire) return null;
+
+    return `${prestataire.nom} - ${prestataire.specialite || "Prestataire"}`;
+    };
 
   const selectedDayInfo = useMemo(() => {
     if (!rdvForm.date_rdv) return null;
@@ -1143,6 +1153,12 @@ function ClientDashboard() {
                     <div className="mini-card" key={rec.id}>
                       <h3>{rec.sujet}</h3>
                       <p>{rec.description}</p>
+                      {rec.prestataire_id && (
+                        <p>
+                          <strong>qui?</strong>{" "}
+                          {getPrestataireLabel(rec.prestataire_id) || `#${rec.prestataire_id}`}
+                        </p>
+                      )}
                       <p><strong>Statut :</strong> <span className="badge">{rec.statut}</span></p>
                       {rec.reponse_admin && <p><strong>Réponse admin :</strong> {rec.reponse_admin}</p>}
 
