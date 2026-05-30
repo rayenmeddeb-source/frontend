@@ -965,7 +965,34 @@ function AdministrateurDashboard() {
                   {filteredReclamations.map((rec) => (
                     <div className="admin-card-item" key={rec.id}>
                       <div className="item-topline"><h3>{rec.sujet}</h3><span className={`status-badge ${getStatusClass(rec.statut)}`}>{rec.statut}</span></div>
-                      <p><strong>Auteur :</strong> {rec.auteur_type} #{rec.auteur_id}</p>
+                      <p>
+  <strong>Auteur :</strong>{" "}
+  {rec.auteur_type === "client"
+    ? `Client : ${
+        clients.find((c) => String(c.id) === String(rec.auteur_id))?.nom ||
+        `#${rec.auteur_id}`
+      }`
+    : `Prestataire : ${
+        prestataires.find((p) => String(p.id) === String(rec.auteur_id))?.nom ||
+        `#${rec.auteur_id}`
+      }`}
+</p>
+
+{rec.prestataire_id && (
+  <p>
+    <strong>Prestataire concerné :</strong>{" "}
+    {prestataires.find((p) => String(p.id) === String(rec.prestataire_id))?.nom ||
+      `#${rec.prestataire_id}`}
+  </p>
+)}
+
+{rec.client_id && (
+  <p>
+    <strong>Client concerné :</strong>{" "}
+    {clients.find((c) => String(c.id) === String(rec.client_id))?.nom ||
+      `#${rec.client_id}`}
+  </p>
+)}
                       <p>{rec.description}</p>
                       <textarea rows="3" placeholder="Ajouter une réponse administrateur" value={reponsesAdmin[rec.id] || ""} onChange={(e) => setReponsesAdmin((prev) => ({ ...prev, [rec.id]: e.target.value }))} />
                       <div className="action-row">

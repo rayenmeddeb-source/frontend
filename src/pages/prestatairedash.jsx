@@ -41,6 +41,15 @@ function PrestataireDashboard() {
     client_id: "",
     description: "",
   });
+  const getClientLabel = (clientId) => {
+    const client = clients.find(
+     (c) => String(c.id) === String(clientId)
+    );
+
+    if (!client) return null;
+
+    return `${client.nom} ${client.prenom || ""}`;
+  };
 
   const normalize = (value) =>
     String(value || "")
@@ -1011,6 +1020,12 @@ function PrestataireDashboard() {
                     <div key={rec.id} className="mini-card">
                       <h3>{rec.sujet}</h3>
                       <p>{rec.description}</p>
+                      {rec.client_id && (
+                        <p>
+                          <strong>Client :</strong>{" "}
+                          {getClientLabel(rec.client_id) || `#${rec.client_id}`}
+                        </p>
+                      )}
                       <p><strong>Statut :</strong> <span className="badge">{rec.statut}</span></p>
 
                       {rec.reponse_admin && <p><strong>Réponse admin :</strong> {rec.reponse_admin}</p>}
