@@ -1038,6 +1038,38 @@ function ClientDashboard() {
 
             <div className="card">
               <h2>Mes rendez-vous</h2>
+              <div className="card">
+  <h2>⭐ Évaluer un prestataire</h2>
+
+  {clientRdvHistorique.length === 0 ? (
+    <p className="empty-text">
+      Aucun rendez-vous terminé à évaluer.
+    </p>
+  ) : (
+    <div className="list">
+      {clientRdvHistorique.map((rdv) => (
+        <div className="mini-card" key={rdv.id}>
+          <h3>
+            {rdv.prestataire?.nom || "Prestataire"}
+          </h3>
+
+          <p>
+            <strong>Date :</strong>{" "}
+            {new Date(rdv.date_rdv).toLocaleString()}
+          </p>
+
+          <button
+            className="submit-btn"
+            onClick={() => navigate(`/evaluations?prestataire_id=${rdv.prestataire_id || rdv.prestataire?.id}`)
+}
+          >
+            Donner un avis
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
               {loadingRdv ? <p>Chargement...</p> : clientRdvActifs.length === 0 ? (
                 <p className="empty-text">Aucun rendez-vous.</p>
               ) : (

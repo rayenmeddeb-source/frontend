@@ -7,6 +7,7 @@ import ClientDashboard from "./pages/clientdash";
 import AdministrateurDashboard from "./pages/administrateurdash";
 import PrestataireDashboard from "./pages/prestatairedash";
 import ChatbotPage from "./pages/ChatbotPage";
+import EvaluationsPage from "./pages/EvaluationsPage";
 
 function ProtectedRoute({ children, role }) {
   const user = JSON.parse(localStorage.getItem("user"));
@@ -66,9 +67,11 @@ function App() {
         }
       />
 
+      <Route path="/evaluations" element={<EvaluationsPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+  
 }
 
 export default App;

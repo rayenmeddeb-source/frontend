@@ -36,7 +36,11 @@ function AdministrateurDashboard() {
   const [rdvSort, setRdvSort] = useState("dateDesc");
   const [searchReclamation, setSearchReclamation] = useState("");
   const [reclamationStatusFilter, setReclamationStatusFilter] = useState("Tous");
+  const [evaluations, setEvaluations] = useState([]);
+  const [loadingEvaluations, setLoadingEvaluations] = useState(false);
 
+
+  
   const [ruleFormData, setRuleFormData] = useState({
     mot_cle: "",
     diagnostic: "",
@@ -202,7 +206,31 @@ function AdministrateurDashboard() {
     setLoadingChatbotHistory(false);
   }
 };
+  const fetchEvaluations = async () => {
+  try {
+    setLoadingEvaluations(true);
 
+    const response = await apiFetch(
+      "http://localhost:3000/evaluations"
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Erreur lors du chargement des avis."
+      );
+    }
+
+    setEvaluations(Array.isArray(data) ? data : []);
+  } catch (err) {
+    setError(
+      err.message || "Erreur lors du chargement des avis."
+    );
+  } finally {
+    setLoadingEvaluations(false);
+  }
+  };
   useEffect(() => {
     if (!user) {
       navigate("/");
@@ -216,6 +244,7 @@ function AdministrateurDashboard() {
     fetchPrestataires();
     fetchRendezVous();
     fetchChatbotHistory();
+    fetchEvaluations();
   }, []);
 
   const handleRuleChange = (e) => {
@@ -610,6 +639,29 @@ function AdministrateurDashboard() {
       </div>
     </div>
   );
+  const handleDeleteEvaluation = async (id) => {
+    if (!window.confirm("Voulez-vous vraiment supprimer cet avis ?")) return;
+
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await apiFetch(`http://localhost:3000/evaluations/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur lors de la suppression de l'avis.");
+    }
+
+      setSuccess("Avis supprimé avec succès.");
+      fetchEvaluations();
+    }  catch (err) {
+      setError(err.message || "Erreur lors de la suppression de l'avis.");
+    }
+};
 
   const renderRdvTools = () => (
     <div className="admin-tools">
@@ -642,6 +694,7 @@ function AdministrateurDashboard() {
           <img src={logo} alt="AutoAssist" className="admin-site-logo" />
           <p>Back Office</p>
           </div>
+          
 
         <nav className="admin-nav">
           <button className={activeSection === "dashboard" ? "active" : ""} onClick={() => setActiveSection("dashboard")}>🏠 Dashboard</button>
@@ -649,6 +702,7 @@ function AdministrateurDashboard() {
           <button className={activeSection === "prestataires" ? "active" : ""} onClick={() => setActiveSection("prestataires")}>🔧 Prestataires</button>
           <button className={activeSection === "rendezvous" ? "active" : ""} onClick={() => setActiveSection("rendezvous")}>📅 Rendez-vous</button>
           <button className={activeSection === "chatbot" ? "active" : ""} onClick={() => setActiveSection("chatbot")}>🤖 Chatbot</button>
+          <button className={activeSection === "evaluations" ? "active" : ""} onClick={() => setActiveSection("evaluations")}>⭐ Avis</button>
           <button className={activeSection === "reclamations" ? "active" : ""} onClick={() => setActiveSection("reclamations")}>⚠️ Réclamations</button>
         </nav>
 
@@ -1008,6 +1062,52 @@ function AdministrateurDashboard() {
             </div>
           </section>
         )}
+        {activeSection === "evaluations" && (
+  <section className="admin-grid">
+    <div className="admin-card">
+      <h2>⭐ Gestion des avis</h2>
+
+      {loadingEvaluations ? (
+        <p>Chargement...</p>
+      ) : evaluations.length === 0 ? (
+        <p className="empty-text">Aucun avis disponible.</p>
+      ) : (
+        <div className="admin-list">
+          {evaluations.map((ev) => (
+            <div className="admin-card-item" key={ev.id}>
+              <div className="item-topline">
+                <h3>Client #{ev.client_id}</h3>
+
+                <span className="status-badge status-done">
+                  {ev.note}/5 ⭐
+                </span>
+              </div>
+
+              <p>
+                <strong>Prestataire :</strong>{" "}
+                {prestataires.find(
+                  (p) => String(p.id) === String(ev.prestataire_id)
+                )?.nom || `#${ev.prestataire_id}`}
+              </p>
+
+              <p>
+                <strong>Commentaire :</strong>{" "}
+                {ev.commentaire || "Aucun commentaire"}
+              </p>
+
+              <button
+                className="delete-btn"
+                onClick={() => handleDeleteEvaluation(ev.id)}
+              >
+                Supprimer l'avis
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+)}
       </main>
     </div>
   );

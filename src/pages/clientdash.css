@@ -1085,3 +1085,9 @@ textarea {
 .chatbot-input-zone input::placeholder {
   color: #94a3b8 !important;
 }
+.stat-card small {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #475569;
+  text-align: center;
+}

@@ -1,0 +1,509 @@
+* {
+  box-sizing: border-box;
+}
+
+.eval-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 35%),
+    linear-gradient(180deg, #f8fbff 0%, #eef5ff 100%);
+  font-family: Arial, sans-serif;
+  color: #0f1f3d;
+  padding: 40px 20px;
+}
+
+.eval-container {
+  max-width: 1150px;
+  margin: auto;
+}
+
+.eval-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.eval-header h1 {
+  font-size: 42px;
+  margin: 0;
+  color: #0f1f3d;
+  font-weight: 800;
+}
+
+.eval-header p {
+  color: #64748b;
+  margin-top: 10px;
+  font-size: 17px;
+}
+
+.header-illustration {
+  position: relative;
+  width: 220px;
+  height: 110px;
+}
+
+.bubble {
+  position: absolute;
+  background: linear-gradient(135deg, #3b82f6, #0b5be7);
+  color: white;
+  padding: 14px 22px;
+  border-radius: 12px;
+  font-size: 22px;
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.25);
+}
+
+.bubble-one {
+  top: 5px;
+  left: 20px;
+}
+
+.bubble-two {
+  bottom: 8px;
+  right: 20px;
+}
+
+.header-star {
+  position: absolute;
+  top: 0;
+  right: 35px;
+  font-size: 58px;
+  color: #fbbf24;
+  filter: drop-shadow(0 8px 10px rgba(251, 191, 36, 0.35));
+}
+
+.hero-rating-card {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 30px;
+  align-items: center;
+  background: linear-gradient(135deg, #1d6bff, #0647d9);
+  color: white;
+  border-radius: 22px;
+  padding: 32px;
+  box-shadow: 0 20px 45px rgba(37, 99, 235, 0.28);
+  margin-bottom: 28px;
+}
+
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.trophy-circle {
+  width: 135px;
+  height: 135px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2f8cff, #0647d9);
+  border: 8px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 30px rgba(255, 255, 255, 0.2);
+}
+
+.trophy-circle span {
+  font-size: 70px;
+}
+
+.hero-left h2 {
+  font-size: 30px;
+  margin: 0 0 12px;
+}
+
+.verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #60a5fa;
+  color: white;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font-size: 15px;
+  margin-left: 10px;
+}
+
+.hero-stars {
+  color: #fbbf24;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.hero-stars strong {
+  color: white;
+  margin-left: 14px;
+}
+
+.hero-total {
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 15px;
+}
+
+.hero-right {
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  padding-left: 35px;
+}
+
+.hero-right p {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 18px 0;
+}
+
+.stats-section {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 28px;
+  background: white;
+  padding: 32px;
+  border-radius: 22px;
+  box-shadow: 0 16px 35px rgba(15, 31, 61, 0.08);
+  margin-bottom: 28px;
+}
+
+.average-card {
+  background: linear-gradient(135deg, #eef6ff, #f8fbff);
+  border-radius: 18px;
+  padding: 30px;
+  text-align: center;
+}
+
+.average-card h3,
+.distribution-card h3 {
+  margin-top: 0;
+  font-size: 22px;
+  color: #0f1f3d;
+}
+
+.average-number {
+  font-size: 72px;
+  color: #1d4ed8;
+  font-weight: 900;
+}
+
+.average-number span {
+  font-size: 34px;
+}
+
+.average-stars {
+  color: #fbbf24;
+  font-size: 34px;
+  margin: 12px 0;
+}
+
+.average-card p {
+  font-weight: bold;
+  color: #0f1f3d;
+}
+
+.distribution-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 80px;
+  gap: 16px;
+  align-items: center;
+  margin: 22px 0;
+}
+
+.distribution-row span {
+  font-size: 20px;
+  font-weight: bold;
+  color: #0f1f3d;
+}
+
+.progress {
+  height: 15px;
+  background: #e5ecf7;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #0b5be7);
+}
+
+.distribution-row small {
+  color: #0f1f3d;
+  font-size: 15px;
+}
+
+.form-card,
+.reviews-section,
+.bottom-info {
+  background: white;
+  border-radius: 22px;
+  padding: 32px;
+  box-shadow: 0 16px 35px rgba(15, 31, 61, 0.08);
+  margin-bottom: 28px;
+}
+
+.form-card h2,
+.reviews-section h2 {
+  margin-top: 0;
+  font-size: 28px;
+  color: #0f1f3d;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 35px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  color: #0f1f3d;
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+
+.star-picker {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.star {
+  border: none;
+  background: transparent;
+  font-size: 42px;
+  color: transparent;
+  -webkit-text-stroke: 2px #0b5be7;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.star:hover {
+  transform: scale(1.18) rotate(-5deg);
+}
+
+.star.active {
+  color: #fbbf24;
+  -webkit-text-stroke: 1px #fbbf24;
+  filter: drop-shadow(0 6px 8px rgba(251, 191, 36, 0.25));
+}
+
+textarea {
+  width: 100%;
+  height: 125px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  outline: none;
+  resize: vertical;
+  font-size: 15px;
+}
+
+textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+
+.form-card small {
+  color: #64748b;
+}
+
+.form-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.submit-btn,
+.reset-btn,
+.review-actions button {
+  border: none;
+  padding: 14px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.submit-btn {
+  background: linear-gradient(135deg, #2563eb, #0b5be7);
+  color: white;
+  box-shadow: 0 12px 25px rgba(37, 99, 235, 0.25);
+}
+
+.reset-btn {
+  background: white;
+  color: #1d4ed8;
+  border: 1px solid #cbd5e1;
+}
+
+.message {
+  margin-top: 18px;
+  color: #1d4ed8;
+  font-weight: bold;
+}
+
+.review-card {
+  display: flex;
+  gap: 22px;
+  border: 1px solid #dbe6f5;
+  border-radius: 16px;
+  padding: 22px;
+  margin-top: 18px;
+  box-shadow: 0 10px 25px rgba(15, 31, 61, 0.06);
+  transition: 0.25s;
+}
+
+.review-card:hover {
+  transform: translateY(-3px);
+  border-color: #2563eb;
+}
+
+.client-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa, #1d4ed8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  flex-shrink: 0;
+}
+
+.review-content {
+  width: 100%;
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.review-header strong {
+  font-size: 20px;
+}
+
+.verified-review {
+  background: #dbeafe;
+  color: #1d4ed8;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: bold;
+  margin-left: 10px;
+}
+
+.review-header small {
+  color: #64748b;
+}
+
+.review-stars {
+  color: #fbbf24;
+  font-size: 20px;
+  margin-top: 8px;
+}
+
+.review-card p {
+  color: #0f1f3d;
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.review-actions button {
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+
+.review-actions .delete {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.empty-review {
+  padding: 25px;
+  background: #f8fbff;
+  border-radius: 14px;
+  color: #64748b;
+}
+
+.thanks-text {
+  text-align: center;
+  color: #1d4ed8;
+  font-weight: bold;
+  margin-top: 28px;
+}
+
+.bottom-info {
+  display: grid;
+  grid-template-columns: 90px 1fr 220px;
+  align-items: center;
+  gap: 25px;
+  background: linear-gradient(135deg, #eaf3ff, #f8fbff);
+}
+
+.shield {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #0b5be7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.bottom-info h3 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.bottom-info p {
+  color: #334155;
+  margin: 0;
+}
+
+.bottom-stars {
+  background: white;
+  color: #1d4ed8;
+  padding: 20px;
+  border-radius: 14px;
+  font-size: 26px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(15, 31, 61, 0.08);
+}
+
+@media (max-width: 850px) {
+  .eval-header,
+  .hero-rating-card,
+  .stats-section,
+  .form-grid,
+  .bottom-info {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .header-illustration {
+    display: none;
+  }
+
+  .hero-right {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .eval-header h1 {
+    font-size: 32px;
+  }
+
+  .average-number {
+    font-size: 52px;
+  }
+}

@@ -4,9 +4,16 @@ import { apiFetch } from "../utils/api";
 import "./clientdash.css";
 import logo from "../asset/logo.png";
 
+
 function PrestataireDashboard() {
+  const [evalStats, setEvalStats] = useState({
+    moyenne: 0,
+    total: 0,
+    repartition: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  });
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user"));
+  const prestataireId = user?.id;
 
   const [services, setServices] = useState([]);
   const [rendezVous, setRendezVous] = useState([]);
@@ -27,7 +34,8 @@ function PrestataireDashboard() {
   const [rdvSearch, setRdvSearch] = useState("");
   const [rdvStatusFilter, setRdvStatusFilter] = useState("Tous");
   const [rdvSort, setRdvSort] = useState("dateAsc");
-
+  const [evaluations, setEvaluations] = useState([]);
+  const [moyenne, setMoyenne] = useState(0);
   const [formData, setFormData] = useState({
     titre: "",
     description: "",
@@ -41,6 +49,47 @@ function PrestataireDashboard() {
     client_id: "",
     description: "",
   });
+  const fetchEvalStats = async () => {
+    try {
+      const res = await axios.get(
+       `http://localhost:3000/evaluations/stats/${prestataireId}`
+      );
+      setEvalStats(res.data);
+    } catch (err) {
+      console.error("Erreur stats évaluations :", err);
+    }
+  };
+  const fetchEvaluations = async () => {
+  try {
+    const response = await apiFetch(
+      `http://localhost:3000/evaluations/prestataire/${user.id}`
+    );
+
+    const data = await response.json();
+
+    if (response.ok) {
+      setEvaluations(data);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+  const fetchMoyenne = async () => {
+    try {
+      const response = await apiFetch(
+        `http://localhost:3000/evaluations/prestataire/${user.id}/moyenne`
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMoyenne(data.moyenne);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
   const getClientLabel = (clientId) => {
     const client = clients.find(
      (c) => String(c.id) === String(clientId)
@@ -150,6 +199,9 @@ function PrestataireDashboard() {
     fetchRdv();
     fetchReclamations();
     fetchClients();
+    fetchEvaluations();
+    fetchMoyenne();
+    fetchEvalStats();
   }, []);
 
   if (!user) {
@@ -661,6 +713,13 @@ function PrestataireDashboard() {
       </select>
     </div>
   );
+  const getBadge = (moyenne) => {
+    if (moyenne >= 4.5) return "🏆 Excellent Prestataire";
+    if (moyenne >= 4) return "🥇 Très Bon Prestataire";
+    if (moyenne >= 3) return "👍 Bon Prestataire";
+    if (moyenne >= 2) return "🙂 Prestataire Correct";
+    return "⚠️ Nouveau Prestataire";
+  };
 
   return (
     <div className="client-page">
@@ -713,6 +772,13 @@ function PrestataireDashboard() {
                 <span>🛠</span>
                 <h3>Services</h3>
                 <p>{services.length}</p>
+              </div>
+              <div className="stat-card clickable-card">
+                <span>⭐</span>
+                 <h3>Avis clients</h3>
+                 <p>{evalStats.moyenne}/5</p>
+                  <small>{evalStats.total} avis</small>
+                  <small>{getBadge(evalStats.moyenne)}</small>
               </div>
 
               <div className="stat-card clickable-card" onClick={() => setActiveSection("rendezvous")}>
@@ -1043,6 +1109,7 @@ function PrestataireDashboard() {
         )}
       </main>
     </div>
+    
   );
 }
 
